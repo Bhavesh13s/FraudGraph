@@ -2,10 +2,12 @@
 import { AnimatePresence, motion } from "motion/react";
 import { Command } from "cmdk";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { openCase, reviewRing } from "@/lib/actions";
 import { api, fmtClock, fmtDay, useLiveFeed, useStore, type AlertItem, type User, type View } from "@/lib/client";
-import Login from "./Login";
+import knobs from "../../shared/detection_knobs.json";
+import Login, { type DemoUser } from "./Login";
 import { Logo } from "./ui";
 
 const Radar = dynamic(() => import("./Radar"), { ssr: false });
@@ -22,7 +24,7 @@ const NAV: { id: View; label: string; key: string; icon: ReactNode }[] = [
   { id: "governance", label: "Governance", key: "5", icon: <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3zM9 12l2 2 4-4" /> },
 ];
 
-export default function App() {
+export default function App({ demoUsers }: { demoUsers: DemoUser[] }) {
   const user = useStore((s) => s.user);
   const setUser = useStore((s) => s.setUser);
   const [booting, setBooting] = useState(true);
@@ -34,7 +36,7 @@ export default function App() {
   }, [setUser]);
 
   if (booting) return <div className="grid h-full place-items-center"><Logo size={40} /></div>;
-  if (!user) return <Login />;
+  if (!user) return <Login demoUsers={demoUsers} />;
   return <Shell user={user} />;
 }
 
@@ -89,7 +91,7 @@ function Shell({ user }: { user: User }) {
   return (
     <div className="flex h-full">
       <nav className="flex w-[64px] shrink-0 flex-col items-center gap-1 border-r border-[var(--line)] bg-[var(--ink-1)] py-4" aria-label="Primary">
-        <div className="mb-5"><Logo size={28} /></div>
+        <Link href="/" className="focusable mb-5" title="Home page" aria-label="FraudGraph home page"><Logo size={28} /></Link>
         {NAV.map((n) => (
           <button key={n.id} onClick={() => setView(n.id)} title={`${n.label} (${n.key})`} aria-label={n.label} aria-current={view === n.id} className="focusable group relative grid h-11 w-11 place-items-center rounded-xl transition">
             {view === n.id && <motion.span layoutId="navglow" className="absolute inset-0 rounded-xl border border-[var(--line-2)] bg-[var(--ink-3)]" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
@@ -108,14 +110,14 @@ function Shell({ user }: { user: User }) {
           <div className="flex items-center gap-4">
             <div className="display text-[20px]">{NAV.find((n) => n.id === view)?.label}</div>
             <div className="hidden items-center gap-1.5 md:flex">
-              {(metrics?.windows ?? [15, 60]).map((w) => <span key={w} className="pill">{w}m window</span>)}
-              <span className="pill">45s cycle</span>
+              {metrics?.windows.map((w) => <span key={w} className="pill">{w}m window</span>)}
+              <span className="pill">{knobs.detection_interval_s}s cycle</span>
               {metrics?.paused && <span className="pill pill-medium">paused</span>}
             </div>
           </div>
           <div className="flex items-center gap-5">
             <div className="hidden items-center gap-2 text-[11px] text-[var(--mute)] md:flex">
-              <span>×{metrics?.speed ?? 15} sim speed</span>
+              {metrics && <span>×{metrics.speed} sim speed</span>}
               <span className="text-[var(--dim)]">·</span>
               <span>simulated UPI stream</span>
             </div>

@@ -481,7 +481,7 @@ export default function GraphCanvas({ nodes, edges, selectedRing, selectedAccoun
           </div>
         </div>
       )}
-      <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[var(--line)] bg-[rgba(7,8,10,.7)] px-3 py-2 text-[10.5px] text-[var(--mute)] backdrop-blur">
+      <div className="pointer-events-none absolute bottom-[76px] left-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-[var(--line)] bg-[rgba(7,8,10,.7)] px-3 py-2 text-[10.5px] text-[var(--mute)] backdrop-blur">
         <Leg c={COL.flow} t="senders → hub" />
         <Leg c={COL.hot} t="hub / high risk" />
         <Leg c={COL.out} t="recipients" />

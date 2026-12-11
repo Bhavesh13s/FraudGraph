@@ -1,7 +1,7 @@
 // Run: npx tsx --test tests/*.test.ts
 import assert from "node:assert/strict";
 import test from "node:test";
-import { logPoissonTail, scanBursts } from "../src/engine/burst";
+import { expectedFalseAlarms, logPoissonTail, scanBursts } from "../src/engine/burst";
 import type { Tx } from "../src/engine/core";
 import { DEFAULT_KNOBS as K } from "../src/engine/detect";
 import { computeWindows, selectFrom, simCtx, TxLog } from "../src/engine/pipeline";
@@ -75,3 +75,11 @@ for (const key of Object.keys(SCENARIOS)) {
   const want = key === "organiser" ? true : key === "trickle" ? false : SCENARIOS[key].fraud;
   test(`Attack Lab: ${key} is ${want ? "flagged" : "left alone"}`, () => assert.equal(caught(key, 27), want));
 }
+
+test("the landing page formula agrees with the scan on the edge cases", () => {
+  const { sim, burst_scan: k, windows_min } = K;
+  const accounts = sim.users + sim.merchants + sim.others;
+  const alerts = (ins: number, outs: number, m: number) => expectedFalseAlarms(ins, outs, m, m / 2, (sim.rate_per_s * 60) / accounts, accounts, Math.max(...windows_min), k) <= k.max_expected_false_alarms;
+  assert.ok(alerts(9, 9, 10) && alerts(4, 4, 10) && alerts(9, 3, 10));
+  assert.ok(!alerts(18, 0, 5) && !alerts(0, 18, 5) && !alerts(8, 1, 5) && !alerts(3, 3, 20));
+});

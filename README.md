@@ -12,6 +12,9 @@ npm run build && npm run start  # live engine starts with the server
 ```
 Demo logins (disabled with `FG_DEMO_MODE=0`): `analyst / fraudgraph-analyst-2026`, `admin / fraudgraph-admin-2026`. Provision real users: `FG_NEW_PASSWORD=... npx tsx scripts/provision-admin.ts <user> admin`.
 
+## Deploy
+`render.yaml` sets up a free web service and database on Render. Demo passwords are off there: Render generates `FG_ANALYST_PASSWORD` and `FG_ADMIN_PASSWORD`, shown under the service's Environment tab.
+
 ## Reproduce every number
 ```bash
 npx tsx --test tests/*.test.ts      # unit tests
@@ -22,7 +25,10 @@ npx tsx e2e/shots.ts                # Playwright screenshots + axe (server runni
 ```
 
 ## What is here
-* Detection: Graph Drift Index (shrinkage Mahalanobis, exact contribution split), Louvain ring scoring, percentile fusion per window scale, peripheral cascade, burst/age/flow-through features, opt-in co-hub scoring, counterfactual explanations.
+* Landing page at `/`, dashboard at `/app`. The landing page reads the running engine and the saved evaluation; no figures are typed in.
+* Burst scan: decides every alert. It flags an account only if it collects from many people and pays many out faster than chance explains. `docs/EVALUATION.md` compares it with the earlier ranking.
+* Attack Lab: launch 11 situations into the live payments, seven fraud and four innocent.
+* Scoring: Graph Drift Index (shrinkage Mahalanobis, exact contribution split), Louvain ring scoring, percentile fusion per window scale, peripheral cascade, burst/age/flow-through features, opt-in co-hub scoring, counterfactual explanations.
 * Lifecycle: stable ring ids, in-place escalation, 2 h auto-close, cascading ring review, hash-chained audit trail, Paper-Trail case file.
 * Learning: analyst labels → self-gating gradient-boosted signal, active-learning queue, calibration loop, operating-point planner.
 * Lab: budget-matched baselines with CIs, label-efficiency curve, lead time, adversarial matrix, attack fuzzer, self-play with human-decided fixtures, simulated cross-bank hashed signal sharing.

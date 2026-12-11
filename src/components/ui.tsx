@@ -17,7 +17,7 @@ export function Num({ value, digits = 0, prefix = "", suffix = "" }: { value: nu
     });
     return () => c.stop();
   }, [value, digits, prefix, suffix]);
-  return <span ref={ref} className="mono">{`${prefix}${value.toFixed(digits)}${suffix}`}</span>;
+  return <span ref={ref} className="tabular-nums">{`${prefix}${value.toFixed(digits)}${suffix}`}</span>;
 }
 
 export function Kpi({ label, children, hint, tone }: { label: string; children: ReactNode; hint?: ReactNode; tone?: "hot" | "flow" | "warn" }) {
@@ -25,7 +25,7 @@ export function Kpi({ label, children, hint, tone }: { label: string; children: 
   return (
     <div className="min-w-0">
       <div className="eyebrow">{label}</div>
-      <div className="mt-1 text-[26px] leading-none" style={{ color: c, fontFamily: "var(--font-display)" }}>
+      <div className="mt-1 text-[30px] leading-none" style={{ color: c, fontFamily: "var(--font-display)" }}>
         {children}
       </div>
       {hint && <div className="mt-1 text-[11px] text-[var(--dim)]">{hint}</div>}
@@ -48,7 +48,7 @@ export function Section({ title, kicker, right, children, className = "" }: { ti
       <div className="mb-4 flex items-end justify-between gap-4">
         <div>
           {kicker && <div className="eyebrow mb-1">{kicker}</div>}
-          <h2 className="display text-[22px] leading-tight">{title}</h2>
+          <h2 className="display text-[28px] leading-[1.05]">{title}</h2>
         </div>
         {right}
       </div>

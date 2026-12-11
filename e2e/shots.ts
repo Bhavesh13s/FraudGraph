@@ -9,7 +9,7 @@ import AxeBuilder from "@axe-core/playwright";
   const errs: string[] = [];
   p.on("pageerror", (e) => errs.push("pageerror: " + e.message));
   p.on("console", (m) => m.type() === "error" && errs.push("console: " + m.text().slice(0, 200)));
-  await p.goto("http://127.0.0.1:3000");
+  await p.goto("http://127.0.0.1:3000/app");
   await p.waitForTimeout(1500);
   await p.screenshot({ path: "/tmp/shots/1-login.png" });
   await p.fill('input[type="password"]', "fraudgraph-admin-2026");

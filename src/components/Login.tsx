@@ -1,5 +1,6 @@
 "use client";
 import { motion } from "motion/react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, api, useStore, type User } from "@/lib/client";
 import { Logo } from "./ui";
@@ -21,9 +22,9 @@ function Backdrop() {
       const t = ts / 1000;
       const { width: W, height: H } = cv;
       ctx.clearRect(0, 0, W, H);
-      const cx = W * 0.42, cy = H * 0.5;
-      const L = Array.from({ length: 9 }, (_, i) => [cx - W * 0.26, cy + (i - 4) * H * 0.075] as const);
-      const R = Array.from({ length: 9 }, (_, i) => [cx + W * 0.26, cy + (i - 4) * H * 0.075] as const);
+      const cx = W * 0.42, cy = H * 0.3;
+      const L = Array.from({ length: 9 }, (_, i) => [cx - W * 0.26, cy + (i - 4) * H * 0.052] as const);
+      const R = Array.from({ length: 9 }, (_, i) => [cx + W * 0.26, cy + (i - 4) * H * 0.052] as const);
       const flows = (a: readonly [number, number], b: readonly [number, number], col: string, k: number) => {
         ctx.strokeStyle = col + "22";
         ctx.lineWidth = 1;
@@ -55,9 +56,11 @@ function Backdrop() {
   return <canvas ref={ref} className="absolute inset-0 h-full w-full opacity-70" />;
 }
 
-export default function Login() {
+export interface DemoUser { username: string; password: string }
+
+export default function Login({ demoUsers }: { demoUsers: DemoUser[] }) {
   const setUser = useStore((s) => s.setUser);
-  const [u, setU] = useState("analyst");
+  const [u, setU] = useState("");
   const [p, setP] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -97,24 +100,24 @@ export default function Login() {
       </div>
       <div className="relative flex items-center justify-center p-8">
         <motion.form key={shake} onSubmit={submit} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0, x: shake ? [0, -9, 8, -5, 0] : 0 }} transition={{ duration: shake ? 0.4 : 0.7, ease: [0.22, 1, 0.36, 1] }} className="panel w-full max-w-[400px] p-8">
-          <div className="mb-6 flex items-center gap-3"><Logo size={28} /><div className="display text-[26px]">Sign in</div></div>
-          <label className="eyebrow mb-1.5 block">Username</label>
-          <input type="text" value={u} onChange={(e) => setU(e.target.value)} autoComplete="username" autoFocus />
-          <label className="eyebrow mb-1.5 mt-4 block">Password</label>
-          <input type="password" value={p} onChange={(e) => setP(e.target.value)} autoComplete="current-password" />
+          <Link href="/" className="focusable mb-6 flex items-center gap-3" aria-label="FraudGraph home page"><Logo size={28} /><span className="display text-[30px]">Sign in</span></Link>
+          <label htmlFor="username" className="eyebrow mb-1.5 block">Username</label>
+          <input id="username" type="text" value={u} onChange={(e) => setU(e.target.value)} autoComplete="username" autoFocus />
+          <label htmlFor="password" className="eyebrow mb-1.5 mt-4 block">Password</label>
+          <input id="password" type="password" value={p} onChange={(e) => setP(e.target.value)} autoComplete="current-password" />
           {err && <div role="alert" className="mono mt-3 rounded-md border border-[var(--hot)]/40 bg-[var(--hot-soft)] px-3 py-2 text-[11.5px] text-[var(--hot)]">{err}</div>}
-          <button className="btn btn-hot mt-6 w-full justify-center !h-10" disabled={busy || !p}>{busy ? "Verifying…" : "Enter the Signal Room"}</button>
-          <div className="mt-6 rounded-lg border border-dashed border-[var(--line-2)] p-3.5 text-[11.5px] leading-relaxed text-[var(--mute)]">
+          <button className="btn btn-hot mt-6 w-full justify-center !h-10" disabled={busy || !p}>{busy ? "Signing in…" : "Sign in"}</button>
+          {demoUsers.length > 0 && <div className="mt-6 rounded-lg border border-dashed border-[var(--line-2)] p-3.5 text-[11.5px] leading-relaxed text-[var(--mute)]">
             <div className="eyebrow mb-1.5 !text-[var(--warn)]">Demo workspace</div>
-            Provisioned for this preview (production disables this with <span className="mono">FG_DEMO_MODE=0</span>).
+            These accounts exist only while demo mode is on.
             <div className="mt-2 space-y-1.5">
-              {[["analyst", "fraudgraph-analyst-2026"], ["admin", "fraudgraph-admin-2026"]].map(([a, b]) => (
+              {demoUsers.map(({ username: a, password: b }) => (
                 <button type="button" key={a} onClick={() => { setU(a); setP(b); }} className="mono flex w-full items-center justify-between rounded-md border border-[var(--line)] bg-[var(--ink-0)] px-2.5 py-1.5 text-left text-[11px] hover:border-[var(--flow)]">
                   <span>{a} · {b}</span><span className="text-[var(--flow)]">fill</span>
                 </button>
               ))}
             </div>
-          </div>
+          </div>}
         </motion.form>
       </div>
     </div>

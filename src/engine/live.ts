@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { accounts, alertEvents, alerts, calibrationState, labels, rings, settings, transactions } from "@/db/schema";
-import { ensureDemoUsers } from "@/lib/auth";
+import { ensureUsers } from "@/lib/auth";
 import type { Tx } from "./core";
 import { clamp } from "./core";
 import { DEFAULT_KNOBS, explain, learnedVector, mergeKnobs, type DetectCtx, type Knobs } from "./detect";
@@ -174,7 +174,7 @@ class Engine {
   }
 
   private async init() {
-    await ensureDemoUsers();
+    await ensureUsers();
     this.overrides = (await this.getSetting<Record<string, unknown>>("knob_overrides")) ?? {};
     this.applyKnobs();
     this.runtime = (await this.getSetting<typeof this.runtime>("runtime")) ?? this.runtime;

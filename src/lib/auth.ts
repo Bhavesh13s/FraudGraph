@@ -119,7 +119,7 @@ export function tokenFrom(req: Request): string | null {
     const [k, ...v] = part.trim().split("=");
     if (k === SESSION_COOKIE) return decodeURIComponent(v.join("="));
   }
-  return new URL(req.url).searchParams.get("token");
+  return null; // never from the URL: addresses end up in server logs
 }
 
 export async function requireAuth(req: Request, role?: "admin"): Promise<Session> {
@@ -154,16 +154,26 @@ export function clearLoginRate(key: string) {
   attempts.delete(key);
 }
 
-// ---- demo provisioning (disabled when FG_DEMO_MODE=0; production uses scripts/provision-admin.ts) ----
-export const DEMO_USERS = [
-  { username: "analyst", password: "fraudgraph-analyst-2026", role: "analyst" },
-  { username: "admin", password: "fraudgraph-admin-2026", role: "admin" },
+// ---- accounts. Each takes its password from its environment variable; without one, demo mode uses the demo password
+// and shows it on the sign-in page. With FG_DEMO_MODE=0 and no variable, the account is not created. ----
+const SEED_USERS = [
+  { username: "analyst", role: "analyst", env: "FG_ANALYST_PASSWORD", demo: "fraudgraph-analyst-2026" },
+  { username: "admin", role: "admin", env: "FG_ADMIN_PASSWORD", demo: "fraudgraph-admin-2026" },
 ];
-export async function ensureDemoUsers() {
-  if (process.env.FG_DEMO_MODE === "0") return;
-  for (const u of DEMO_USERS) {
-    const ex = await db.select().from(users).where(eq(users.username, u.username));
-    if (!ex.length) await db.insert(users).values({ username: u.username, passwordHash: hashPassword(u.password), role: u.role }).onConflictDoNothing();
+const demoMode = () => process.env.FG_DEMO_MODE !== "0";
+export const demoUsers = () => (demoMode() ? SEED_USERS.filter((u) => !process.env[u.env]).map(({ username, demo }) => ({ username, password: demo })) : []);
+export async function ensureUsers() {
+  for (const u of SEED_USERS) {
+    const own = process.env[u.env];
+    const pw = own || (demoMode() ? u.demo : "");
+    if (!pw) continue;
+    if (pw.length < MIN_PASSWORD) {
+      console.error(JSON.stringify({ level: "error", msg: `${u.env} must be at least ${MIN_PASSWORD} characters; ${u.username} was left unchanged` }));
+      continue;
+    }
+    const ex = (await db.select().from(users).where(eq(users.username, u.username)))[0];
+    if (!ex) await db.insert(users).values({ username: u.username, passwordHash: hashPassword(pw), role: u.role }).onConflictDoNothing();
+    else if (own && !verifyPassword(own, ex.passwordHash)) await db.update(users).set({ passwordHash: hashPassword(own) }).where(eq(users.id, ex.id));
   }
 }
 

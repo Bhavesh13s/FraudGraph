@@ -3,8 +3,9 @@ services:
   - type: web
     name: fraudgraph
     runtime: node
-    plan: starter
-    buildCommand: npm ci && npm run build
+    plan: free
+    region: singapore
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: npx drizzle-kit push --force && npm run start
     healthCheckPath: /api/health
     envVars:
@@ -14,8 +15,12 @@ services:
         generateValue: true
       - key: FG_DEMO_MODE
         value: "0"
-      - key: FORWARDED_ALLOW_IPS
-        value: "10.0.0.0/8" # NEVER "*": a spoofed X-Forwarded-For would reset the login rate limiter
+      # Render makes these up; read or change them under the service's Environment tab.
+      - key: FG_ANALYST_PASSWORD
+        generateValue: true
+      - key: FG_ADMIN_PASSWORD
+        generateValue: true
 databases:
   - name: fraudgraph-db
-    plan: starter
+    plan: free
+    region: singapore

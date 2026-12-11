@@ -40,6 +40,21 @@ export function logPoissonTail(c: number, lam: number): number {
   return Math.max(LOG_TINY, Math.min(0, logPmf + Math.log(sum)));
 }
 
+/** How many (account, pair of time windows) combinations one scan looks at. */
+function scanTests(accounts: number, span: number, scales: number[]): number {
+  let intervals = 0;
+  for (let i = 0; i < scales.length; i++) for (let j = 0; j <= i; j++) intervals += span / scales[j];
+  return accounts * intervals;
+}
+
+/** False alarms one scan would expect by luck if it flagged `ins` payers within `collect` minutes
+ *  and `outs` payees within the last `payOut` of them. `rate` is payments per account per minute. Infinity when the shape fails the detector's minimums. */
+export function expectedFalseAlarms(ins: number, outs: number, collect: number, payOut: number, rate: number, accounts: number, span: number, k: Knobs["burst_scan"]): number {
+  const legs = [logPoissonTail(ins, collect * rate), logPoissonTail(outs, payOut * rate)];
+  if (Math.min(ins, outs) < k.min_counterparties || Math.max(...legs) > Math.log(k.leg_significance)) return Infinity;
+  return Math.exp(legs[0] + legs[1]) * scanTests(accounts, span, k.scales_min);
+}
+
 /** Mule chains: if A hands nearly all it received to B, and B got nearly all its money from A, they are one hub. */
 function chainHeads(txs: Tx[], share: number): Map<string, string> {
   const got = new Map<string, number>();
@@ -99,9 +114,7 @@ export function scanBursts(txs: Tx[], windowMin: number, k: Knobs["burst_scan"])
   const span = Math.min(windowMin, Math.max(observed, Math.min(...k.scales_min)));
   const popRate = txs.length / (byAccount.size * span);
   const scales = k.scales_min.filter((s) => s <= span);
-  let intervals = 0;
-  for (let i = 0; i < scales.length; i++) for (let j = 0; j <= i; j++) intervals += span / scales[j];
-  const logTests = Math.log(byAccount.size * intervals);
+  const logTests = Math.log(scanTests(byAccount.size, span, scales));
 
   const bursts: Burst[] = [];
   const candidates: [string[], Ev[]][] = [...byAccount].map(([id, ev]) => [[id], ev]);

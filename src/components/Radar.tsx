@@ -1,4 +1,5 @@
 "use client";
+import knobs from "../../shared/detection_knobs.json";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { GEdge, GNode } from "@/engine/live";
@@ -73,7 +74,7 @@ export default function Radar() {
           <Kpi label="Tx / sec" tone="flow" hint={`pop ${metrics?.population ?? 0}`}><Num value={metrics?.tps ?? 0} digits={2} /></Kpi>
           <Kpi label="Cycle" hint={`cond ${(metrics?.condition ?? 0).toFixed(0)}`}><Num value={metrics?.cycleMs ?? 0} digits={0} suffix="ms" /></Kpi>
         </motion.div>
-        <div className="pointer-events-none absolute right-4 top-4 hidden w-[300px] space-y-1 rounded-xl border border-[var(--line)] bg-[rgba(7,8,10,.6)] p-3 backdrop-blur-md xl:block">
+        <div className={`pointer-events-none absolute right-4 top-4 hidden w-[300px] space-y-1 rounded-xl border border-[var(--line)] bg-[rgba(7,8,10,.6)] p-3 backdrop-blur-md ${sel.ringId ? "" : "2xl:block"}`}>
           <div className="eyebrow mb-1 flex items-center gap-2"><span className="live-dot" /> live payments</div>
           {txSample.slice(0, 5).map((x) => (
             <div key={x.id} className="mono flex justify-between gap-2 text-[10px] text-[var(--mute)]">
@@ -90,7 +91,7 @@ export default function Radar() {
               <>
                 <button className="btn" onClick={openReplay}>⟲ Time machine</button>
                 <button className="btn btn-ghost" onClick={() => setFitSig((x) => x + 1)}>Fit view</button>
-                <span className="text-[11.5px] text-[var(--dim)]">Replay how rings formed over the last {Math.min(history.length, 240)} detection cycles.</span>
+                <span className="text-[11.5px] text-[var(--dim)]">Replay how rings formed over the last {history.length} detection cycles.</span>
               </>
             ) : (
               <>
@@ -183,7 +184,7 @@ function AlertRail({ onFocus }: { onFocus: () => void }) {
                     {g.list.some((a) => a.status === "reviewing") && <span className="pill pill-medium">reviewing</span>}
                     {g.list.some((a) => a.escalations > 0) && <span className="mono text-[11px] text-[var(--warn)]">↑</span>}
                     <div className="ml-auto flex items-center gap-1.5">
-                      <div className="h-[4px] w-14 rounded bg-[var(--ink-3)]"><div className="h-full rounded" style={{ width: `${(g.top / 5) * 100}%`, background: "linear-gradient(90deg,var(--warn),var(--hot))" }} /></div>
+                      <div className="h-[4px] w-14 rounded bg-[var(--ink-3)]"><div className="h-full rounded" style={{ width: `${(g.top / knobs.gdi.gdi_max) * 100}%`, background: "linear-gradient(90deg,var(--warn),var(--hot))" }} /></div>
                       <span className="mono text-[11px]">{g.top.toFixed(2)}</span>
                     </div>
                   </div>
