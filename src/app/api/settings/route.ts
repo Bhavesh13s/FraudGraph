@@ -11,6 +11,7 @@ async function snapshot() {
     v: 1,
     flags: k.flags,
     minGdi: k.fusion.min_gdi,
+    alarmLimit: k.burst_scan.max_expected_false_alarms,
     topSharePct: e.calib.topShare * 100,
     mode: e.calib.mode,
     speed: e.runtime.speed,
@@ -40,6 +41,7 @@ export async function PUT(req: Request) {
     await e.updateSettings({
       flags: body.flags as Record<string, boolean> | undefined,
       minGdi: body.minGdi as number | undefined,
+      alarmLimit: body.alarmLimit === undefined ? undefined : Number(body.alarmLimit),
       speed: body.speed as number | undefined,
       paused: body.paused as boolean | undefined,
       topSharePct: body.topSharePct as number | undefined,

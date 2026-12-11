@@ -1,6 +1,8 @@
 // Detection pipeline glue: rolling transaction log + one detection cycle over both window scales.
 import type { Tx } from "./core";
+import { scanBursts, type Burst } from "./burst";
 import {
+  applyBursts,
   cascade,
   computeWindow,
   mergeCoHubs,
@@ -52,6 +54,7 @@ export interface Windows {
   t: number;
   scales: { scale: number; wd: WindowData }[];
   groups: Map<string, string[]>;
+  bursts: Burst[];
 }
 
 export function computeWindows(log: TxLog, t: number, ctx: DetectCtx, knobs: Knobs, coHub: boolean): Windows {
@@ -67,7 +70,8 @@ export function computeWindows(log: TxLog, t: number, ctx: DetectCtx, knobs: Kno
     }
     return { scale, wd: computeWindow(txs, t, scale, c, knobs) };
   });
-  return { t, scales, groups };
+  const longest = scales.reduce((a, b) => (b.scale > a.scale ? b : a));
+  return { t, scales, groups, bursts: scanBursts(longest.wd.txs, longest.scale, { ...knobs.burst_scan, max_expected_false_alarms: 1 }) }; // loose on purpose: selectFrom applies the real limit, so the limit can change without a rescan
 }
 
 export interface PrimaryHit {
@@ -80,7 +84,7 @@ export interface PrimaryHit {
 export interface PeripheralHit {
   id: string;
   hubId: string;
-  leg: "fan_in_sender" | "fan_out_receiver";
+  leg: "fan_in_sender" | "fan_out_receiver" | "pass_through";
   scale: number;
   scaleIdx: number;
 }
@@ -94,6 +98,7 @@ export interface CycleDetect {
 
 export function selectFrom(w: Windows, knobs: Knobs, opts: ScoreOpts = {}): CycleDetect {
   const scores = w.scales.map((s) => scoreWindow(s.wd, knobs, opts));
+  if (knobs.flags.burst_scan) scores.forEach((sr, i) => sr && applyBursts(w.scales[i].wd, sr, w.bursts, knobs.burst_scan.max_expected_false_alarms));
   const primary: PrimaryHit[] = [];
   const seen = new Map<string, PrimaryHit>();
   scores.forEach((sr, si) => {

@@ -47,7 +47,7 @@ export async function GET(req: Request) {
       analystsNeeded: (capacity * minutes) / 60,
       expected: curve.length ? interp(curve, capacity) : null,
       curve,
-      live: { alertsLastHour: Number(lastHour[0].n), currentShare: e.effectiveTopShare, confirmedRate: cal.lastRate, decisions: cal.nDecisions, mode: cal.mode },
+      live: { alertsLastHour: Number(lastHour[0].n), currentShare: e.effectiveTopShare, alarmLimit: e.alarmLimit, confirmedRate: cal.lastRate, decisions: cal.nDecisions, mode: cal.mode },
       source: "Interpolated from evaluation/results/evaluation.json operating curve (simulated stream, seeds listed there) — an estimate, not a guarantee on real data.",
     });
   });

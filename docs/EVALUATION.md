@@ -7,7 +7,24 @@ Everything on the Lab screen is produced by `npx tsx scripts/eval.ts` (writes `e
 * **Statistics:** 95% percentile bootstrap CI over seeds; paired sign-flip permutation tests on per-seed F1.
 * **Baselines (budget-matched top 5% per scale, union):** default rule, tuned single-feature rule (**ORACLE**: tuned on test seeds; and leave-one-seed-out), Isolation Forest with/without structural features, gradient boosting on labels and GraphSAGE-lite (both leave-one-seed-out; upper references).
 
-## Last run (10 seeds)
+## Burst scan (current detector, same 10 seeds)
+`src/engine/burst.ts` now decides who is flagged (port of the team's Python detector; `flags.burst_scan`, on by default, can be switched off in Governance).
+
+| | Earlier ranking | Burst scan |
+|---|---|---|
+| F1 (account level) | 0.84 | **0.97** (p = 0.002) |
+| Precision | 78% | **96%** |
+| Recall | 92% | **99%** |
+| Adversarial suite, rings caught | **45 of 45** | 42 of 45 |
+| Median lead time | **1.0 min** | 4.9 min |
+| Attack fuzzer, evasion rate | **10%** | 63% |
+| Cross-bank hashed sharing, F1 | 0.80 | **0.94** |
+
+* **Where it is worse.** It waits to see money go out as well as in, so it alerts later (all attacks were still flagged before the payouts finished). It looks at the last 20 minutes, so a ring spread over an hour gets through; the fuzzer mostly finds those. Looking back 40 minutes was tried on dev seeds 1-3 and rejected: evasion did not improve and precision fell from 93% to 39%.
+* **Fair baseline.** "Default rule + the same cascade" gives the simple rule the step that flags accounts around each hub. It scores 0.47, not 0.09. Compare against that row.
+* **False alarms.** In 60 fraud-free scans, 4 raised an alert (designed rate: 1 in 20). The earlier detector flagged 26 accounts in the same scans.
+
+## Earlier detector (10 seeds, kept for comparison)
 | Method | Hub recall | F1 |
 |---|---|---|
 | FraudGraph full (with cascade) | 100% | 0.84 |

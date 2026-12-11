@@ -18,6 +18,7 @@ export interface Metrics {
   open: number;
   status: Record<string, number>;
   topShare: number;
+  alarmLimit: number | null;
   calibMode: string;
   rings: number;
   speed: number;

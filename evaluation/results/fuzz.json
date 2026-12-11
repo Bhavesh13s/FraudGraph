@@ -1,97 +1,97 @@
 {
- "generatedAt": "2026-12-02T15:53:33.861Z",
- "seconds": 6.717,
+ "generatedAt": "2026-12-11T15:32:29.825Z",
+ "seconds": 53.041,
  "fuzz": {
   "trials": 60,
-  "evasionRate": 0.1,
-  "randomRate": 0,
-  "guidedRate": 0.2,
+  "evasionRate": 0.6333333333333333,
+  "randomRate": 0.5,
+  "guidedRate": 0.7666666666666667,
   "regions": [
    {
     "param": "n",
     "all": [
      3,
-     13
+     13.200000000000003
     ],
     "evaders": [
      3,
-     4
+     11.600000000000009
     ]
    },
    {
     "param": "m",
     "all": [
-     5,
-     12.100000000000001
+     4,
+     13
     ],
     "evaders": [
-     6,
-     10.5
+     4.7,
+     14
     ]
    },
    {
     "param": "amtHi",
     "all": [
-     9480.1,
-     38268.6
+     5654.900000000001,
+     40156.5
     ],
     "evaders": [
-     20662,
-     31447
+     4853.1,
+     38731
     ]
    },
    {
     "param": "fanInSpread",
     "all": [
-     329.77849020260606,
-     2889.6616910864213
+     320.24796192767104,
+     2889.969031394131
     ],
     "evaders": [
-     174.45409957138983,
-     1540.6838988098623
+     521.0969860888843,
+     2897.068819282701
     ]
    },
    {
     "param": "gap",
     "all": [
-     438.04798349393457,
-     3129.802222575055
+     426.9613868068376,
+     3324.8249232955277
     ],
     "evaders": [
-     2644.833131525663,
-     3054.0297414299434
+     407.4182198209898,
+     3306.7230944436046
     ]
    },
    {
     "param": "fanOutSpread",
     "all": [
-     95.51041725868598,
-     2454.2011734145926
+     547.1921706770081,
+     2355.7463883264154
     ],
     "evaders": [
-     30,
-     545.0330363871707
+     542.5735905056354,
+     2357.415652992388
     ]
    },
    {
     "param": "retain",
     "all": [
-     0.21543682099709524,
-     0.7145787536480429
+     0.19836725992523133,
+     0.7527025587693068
     ],
     "evaders": [
-     0.37449364711253974,
-     0.592531642326859
+     0.24715305070672253,
+     0.7537792517126242
     ]
    },
    {
     "param": "coMules",
     "all": [
-     2,
+     1.9000000000000004,
      4
     ],
     "evaders": [
-     4,
+     2,
      4
     ]
    },
@@ -99,44 +99,44 @@
     "param": "dormantDays",
     "all": [
      0,
-     151.6911350569284
+     171.20981959300116
     ],
     "evaders": [
      0,
-     18.95859216999827
+     171.47051511285827
     ]
    },
    {
     "param": "chain",
     "all": [
-     1,
+     0,
      4
     ],
     "evaders": [
-     3.5,
+     0,
      4
     ]
    },
    {
     "param": "jitter",
     "all": [
-     0.09346823738887906,
-     0.5646929534897209
+     0.07543286968565717,
+     0.67377906578461
     ],
     "evaders": [
-     0.1183723578291736,
-     0.18370868987927644
+     0.047765971851370125,
+     0.7007566140485225
     ]
    },
    {
     "param": "noise",
     "all": [
-     0,
-     5.089270005194312
+     0.5439304109652643,
+     4.999276349827736
     ],
     "evaders": [
      0,
-     0
+     5.144340130563526
     ]
    }
   ],
@@ -145,21 +145,21 @@
     "id": "E4242-1",
     "params": {
      "n": 3,
-     "m": 11,
-     "amtLo": 26464,
-     "amtHi": 30073,
-     "fanInSpread": 318.90819914277967,
-     "gap": 2587.8605540101926,
-     "fanOutSpread": 30,
-     "retain": 0.5900354535537028,
-     "coMules": 4,
-     "dormantDays": 0,
-     "chain": 3,
-     "jitter": 0.16441503108116584,
-     "noise": 0
+     "m": 14,
+     "amtLo": 5063,
+     "amtHi": 5754,
+     "fanInSpread": 1481.2038858490996,
+     "gap": 2162.5659179873765,
+     "fanOutSpread": 2332.8208737052046,
+     "retain": 0.437120684273541,
+     "coMules": 3,
+     "dormantDays": 110.22273698821664,
+     "chain": 4,
+     "jitter": 0.17886001467704774,
+     "noise": 5.549488145392388
     },
-    "trialSeed": 69239256,
-    "margin": -1.3529411764705883,
+    "trialSeed": 99321526,
+    "margin": -5.301029995663981,
     "round": 1,
     "status": "pending_review"
    },
@@ -167,43 +167,43 @@
     "id": "E4242-2",
     "params": {
      "n": 4,
-     "m": 9,
-     "amtLo": 17457,
-     "amtHi": 19837,
-     "fanInSpread": 765.0846144924072,
-     "gap": 2896.1838993533347,
-     "fanOutSpread": 30,
-     "retain": 0.595027831100015,
-     "coMules": 4,
-     "dormantDays": 0,
-     "chain": 4,
-     "jitter": 0.12547724835355825,
-     "noise": 0
+     "m": 6,
+     "amtLo": 33856,
+     "amtHi": 38473,
+     "fanInSpread": 586.2006050208583,
+     "gap": 3358.977903239429,
+     "fanOutSpread": 2059.570535144303,
+     "retain": 0.5817578900046647,
+     "coMules": 2,
+     "dormantDays": 144.381991205737,
+     "chain": 3,
+     "jitter": 0.6030586237087846,
+     "noise": 4.251679572276771
     },
-    "trialSeed": 33998052,
-    "margin": -1.3483146067415737,
+    "trialSeed": 10989164,
+    "margin": -5.301029995663981,
     "round": 1,
     "status": "pending_review"
    },
    {
     "id": "E4242-3",
     "params": {
-     "n": 4,
-     "m": 7,
-     "amtLo": 18908,
-     "amtHi": 21487,
-     "fanInSpread": 682.9827500288158,
-     "gap": 2762.8400425330974,
-     "fanOutSpread": 30,
-     "retain": 0.3832990060613462,
+     "n": 15,
+     "m": 12,
+     "amtLo": 18946,
+     "amtHi": 21530,
+     "fanInSpread": 2589.433433243539,
+     "gap": 3547.490761242807,
+     "fanOutSpread": 549.5014607626945,
+     "retain": 0.713930262029171,
      "coMules": 4,
-     "dormantDays": 0,
-     "chain": 4,
-     "jitter": 0.11126746730478894,
-     "noise": 0
+     "dormantDays": 123.52318536490202,
+     "chain": 3,
+     "jitter": 0.48011979404836896,
+     "noise": 2.4903733050450683
     },
-    "trialSeed": 34463770,
-    "margin": -1.3301282051282053,
+    "trialSeed": 81505378,
+    "margin": -5.301029995663981,
     "round": 1,
     "status": "pending_review"
    },
@@ -211,100 +211,232 @@
     "id": "E4242-4",
     "params": {
      "n": 3,
-     "m": 5,
-     "amtLo": 25180,
-     "amtHi": 28614,
-     "fanInSpread": 30,
-     "gap": 2701.8057090411335,
-     "fanOutSpread": 30,
-     "retain": 0.3656882881637332,
-     "coMules": 4,
-     "dormantDays": 0,
-     "chain": 4,
-     "jitter": 0.18181664719581236,
+     "m": 6,
+     "amtLo": 30018,
+     "amtHi": 34112,
+     "fanInSpread": 2259.2884279880673,
+     "gap": 609.2549029737711,
+     "fanOutSpread": 1282.1759724779986,
+     "retain": 0.6010802940465511,
+     "coMules": 2,
+     "dormantDays": 29.611524576321244,
+     "chain": 3,
+     "jitter": 0.45578017421066763,
      "noise": 0
     },
-    "trialSeed": 56919079,
-    "margin": -1.1805555555555554,
+    "trialSeed": 62774452,
+    "margin": -5.301029995663981,
     "round": 1,
     "status": "pending_review"
    },
    {
     "id": "E4242-5",
     "params": {
-     "n": 3,
-     "m": 10,
-     "amtLo": 19640,
-     "amtHi": 22318,
-     "fanInSpread": 1378.5507305465144,
-     "gap": 3013.409949562841,
-     "fanOutSpread": 384.0806618135252,
-     "retain": 0.5128124866754373,
+     "n": 13,
+     "m": 8,
+     "amtLo": 2421,
+     "amtHi": 2751,
+     "fanInSpread": 2568.67134666536,
+     "gap": 1561.1885975115001,
+     "fanOutSpread": 2293.2886971370317,
+     "retain": 0.7521642122976482,
      "coMules": 4,
-     "dormantDays": 0,
-     "chain": 4,
-     "jitter": 0.15963868578833984,
-     "noise": 0
+     "dormantDays": 172.38294943235815,
+     "chain": 1,
+     "jitter": 0.024627424217760565,
+     "noise": 2.941513543948531
     },
-    "trialSeed": 1834197,
-    "margin": -1.1057692307692304,
+    "trialSeed": 47789442,
+    "margin": -5.301029995663981,
     "round": 1,
     "status": "pending_review"
    },
    {
     "id": "E4242-6",
     "params": {
-     "n": 3,
+     "n": 5,
+     "m": 7,
+     "amtLo": 11263,
+     "amtHi": 12798,
+     "fanInSpread": 779.6425558696501,
+     "gap": 723.5068841837347,
+     "fanOutSpread": 1281.1479518772103,
+     "retain": 0.5576537756249309,
+     "coMules": 2,
+     "dormantDays": 21.772067584097385,
+     "chain": 0,
+     "jitter": 0.6457866368815304,
+     "noise": 2.881742329336703
+    },
+    "trialSeed": 45013845,
+    "margin": -5.301029995663981,
+    "round": 1,
+    "status": "pending_review"
+   },
+   {
+    "id": "E4242-7",
+    "params": {
+     "n": 6,
      "m": 10,
-     "amtLo": 28882,
-     "amtHi": 32821,
-     "fanInSpread": 1702.8170670732102,
-     "gap": 3094.6495332970458,
-     "fanOutSpread": 705.9854109608162,
-     "retain": 0.5198563747856916,
+     "amtLo": 12273,
+     "amtHi": 13946,
+     "fanInSpread": 555.9103712579235,
+     "gap": 1948.8424728624523,
+     "fanOutSpread": 526.4085599058308,
+     "retain": 0.6075886971876026,
      "coMules": 4,
-     "dormantDays": 37.91718433999654,
-     "chain": 4,
-     "jitter": 0.1856007325627405,
+     "dormantDays": 0,
+     "chain": 3,
+     "jitter": 0.15097177010029555,
      "noise": 0
     },
-    "trialSeed": 98971867,
-    "margin": -0.9285714285714288,
+    "trialSeed": 38406094,
+    "margin": -5.301029995663981,
+    "round": 1,
+    "status": "pending_review"
+   },
+   {
+    "id": "E4242-8",
+    "params": {
+     "n": 8,
+     "m": 12,
+     "amtLo": 5200,
+     "amtHi": 5910,
+     "fanInSpread": 2739.833549433388,
+     "gap": 339.01713537052274,
+     "fanOutSpread": 485.8209507074207,
+     "retain": 0.3791264259256423,
+     "coMules": 4,
+     "dormantDays": 171.0794718330726,
+     "chain": 2,
+     "jitter": 0.36097148694097997,
+     "noise": 1.5840710769407451
+    },
+    "trialSeed": 93949494,
+    "margin": -5.301029995663981,
+    "round": 1,
+    "status": "pending_review"
+   },
+   {
+    "id": "E4242-9",
+    "params": {
+     "n": 8,
+     "m": 12,
+     "amtLo": 30109,
+     "amtHi": 34215,
+     "fanInSpread": 2889.6391811943613,
+     "gap": 2042.7353334613144,
+     "fanOutSpread": 2338.5930369375274,
+     "retain": 0.3105550599098206,
+     "coMules": 3,
+     "dormantDays": 116.09894589520991,
+     "chain": 2,
+     "jitter": 0.04117780718952418,
+     "noise": 4.566294577438384
+    },
+    "trialSeed": 61861793,
+    "margin": -5.301029995663981,
+    "round": 1,
+    "status": "pending_review"
+   },
+   {
+    "id": "E4242-10",
+    "params": {
+     "n": 11,
+     "m": 5,
+     "amtLo": 10086,
+     "amtHi": 11461,
+     "fanInSpread": 1661.7031689570285,
+     "gap": 2890.2040620334446,
+     "fanOutSpread": 2290.839243766386,
+     "retain": 0.5748381078056991,
+     "coMules": 3,
+     "dormantDays": 90.5465139169246,
+     "chain": 1,
+     "jitter": 0.6298518259078265,
+     "noise": 4.105205568484962
+    },
+    "trialSeed": 31865732,
+    "margin": -5.301029995663981,
+    "round": 1,
+    "status": "pending_review"
+   },
+   {
+    "id": "E4242-11",
+    "params": {
+     "n": 13,
+     "m": 8,
+     "amtLo": 1829,
+     "amtHi": 2079,
+     "fanInSpread": 2335.714103083592,
+     "gap": 1593.9096506685019,
+     "fanOutSpread": 1030.3581344685517,
+     "retain": 0.19506839843466878,
+     "coMules": 3,
+     "dormantDays": 167.91514438111335,
+     "chain": 4,
+     "jitter": 0.26847315933555366,
+     "noise": 2.2973034088499844
+    },
+    "trialSeed": 52653843,
+    "margin": -5.301029995663981,
+    "round": 1,
+    "status": "pending_review"
+   },
+   {
+    "id": "E4242-12",
+    "params": {
+     "n": 8,
+     "m": 10,
+     "amtLo": 12489,
+     "amtHi": 14192,
+     "fanInSpread": 1669.180759282317,
+     "gap": 862.3374888673425,
+     "fanOutSpread": 1353.8954285695218,
+     "retain": 0.5334216478280723,
+     "coMules": 2,
+     "dormantDays": 150.5283016199246,
+     "chain": 2,
+     "jitter": 0.24449379835277796,
+     "noise": 3.1008550501428545
+    },
+    "trialSeed": 14678356,
+    "margin": -5.301029995663981,
     "round": 1,
     "status": "pending_review"
    }
   ],
-  "evaders": 6
+  "evaders": 38
  },
  "selfPlay": {
   "rounds": [
    {
     "round": 1,
-    "evasionRate": 0,
-    "evaders": 0,
+    "evasionRate": 0.45,
+    "evaders": 9,
     "trials": 20,
-    "newFixtures": 0
+    "newFixtures": 9
    },
    {
     "round": 2,
-    "evasionRate": 0,
-    "evaders": 0,
+    "evasionRate": 0.4,
+    "evaders": 8,
     "trials": 20,
-    "newFixtures": 0
+    "newFixtures": 8
    },
    {
     "round": 3,
-    "evasionRate": 0.1,
-    "evaders": 2,
+    "evasionRate": 0.8,
+    "evaders": 16,
     "trials": 20,
-    "newFixtures": 2
+    "newFixtures": 12
    },
    {
     "round": 4,
-    "evasionRate": 0.05,
-    "evaders": 1,
+    "evasionRate": 0.65,
+    "evaders": 13,
     "trials": 20,
-    "newFixtures": 1
+    "newFixtures": 12
    }
   ],
   "note": "Detector is held fixed across rounds. The attacker keeps a memory of earlier evasions. Rising evasion rate means the attacker is learning, not that the detector degraded."

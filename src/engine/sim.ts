@@ -50,6 +50,29 @@ export interface AcctInfo {
   last: number;
 }
 
+/** Attack Lab: rings the detector must catch, and innocent activity shaped a lot like one that it must leave alone. */
+export interface Scenario {
+  label: string;
+  story: string;
+  fraud: boolean;
+  attack?: [AttackType, Partial<AttackParams>];
+  /** Innocent scenarios: [people, paying in?, starts after s, lasts s, least, most]. */
+  legs?: [number, boolean, number, number, number, number][];
+}
+export const SCENARIOS: Record<string, Scenario> = {
+  standard: { label: "Classic mule ring", story: "Nine people pay one account, which pays nine accounts straight back out.", fraud: true, attack: ["standard", { n: 9, m: 9 }] },
+  minimal_ring: { label: "Small ring", story: "The same ring kept as small as possible: four in, four out.", fraud: true, attack: ["minimal_ring", {}] },
+  diluted_hub: { label: "Split mule", story: "Three mules share the work so that no single account stands out.", fraud: true, attack: ["diluted_hub", { coMules: 3 }] },
+  layering_chain: { label: "Mule chain", story: "The money passes through three more mules before it is paid out.", fraud: true, attack: ["layering_chain", { chain: 3 }] },
+  camouflaged: { label: "Ordinary amounts", story: "The classic ring, with every payment sized like everyday spending.", fraud: true, attack: ["standard", { amtLo: 150, amtHi: 2500 }] },
+  slow_drip: { label: "Slow drip", story: "The same ring stretched over half an hour to look less sudden.", fraud: true, attack: ["slow_drip", {}] },
+  trickle: { label: "Very slow trickle", story: "Stretched over fifty-five minutes. Built to beat this detector.", fraud: true, attack: ["standard", { fanInSpread: 2400, gap: 60, fanOutSpread: 840 }] },
+  busy_shop: { label: "Busy shop", story: "Eighteen customers pay one shop in four minutes. Nothing goes out.", fraud: false, legs: [[18, true, 0, 240, 100, 1500]] },
+  payroll: { label: "Payroll run", story: "One employer pays eighteen salaries in two minutes.", fraud: false, legs: [[18, false, 0, 120, 18000, 40000]] },
+  split_bill: { label: "Split dinner bill", story: "Eight friends pay one person back, who pays the restaurant.", fraud: false, legs: [[8, true, 0, 200, 300, 900], [1, false, 210, 20, 3000, 6000]] },
+  organiser: { label: "Event organiser", story: "Nine people chip in, three vendors get paid. The hardest innocent case.", fraud: false, legs: [[9, true, 0, 240, 800, 1500], [3, false, 250, 60, 2000, 4000]] },
+};
+
 const BASE: AttackParams = {
   n: 9,
   m: 9,
@@ -338,6 +361,29 @@ export class Simulator {
     this.attacks.set(id, meta);
     for (const [a, role] of Object.entries(accounts)) this.accountTruth.set(a, { attackId: id, role });
     return meta;
+  }
+
+  /** Start an Attack Lab scenario now. */
+  play(key: string): { hubs: string[]; start: number; end: number } {
+    const sc = SCENARIOS[key];
+    const start = this.t + 1;
+    if (sc.attack) {
+      const m = this.launch(sc.attack[0], start, sc.attack[1]);
+      return { hubs: m.hubs, start, end: m.lastFanOut };
+    }
+    const old = () => start - this.rng.range(60, 400) * 86400;
+    const hub = this.newAccount("user", old());
+    let end = start;
+    for (const [people, into, after, lasts, lo, hi] of sc.legs!) {
+      for (let i = 0; i < people; i++) {
+        const who = this.newAccount("user", old());
+        const t = start + after + this.rng.next() * lasts;
+        end = Math.max(end, t);
+        this.pending.push({ id: 0, s: into ? who : hub, r: into ? hub : who, amt: Math.round(this.rng.range(lo, hi)), t, sPrev: 0, rPrev: 0 });
+      }
+    }
+    this.pending.sort((a, b) => a.t - b.t);
+    return { hubs: [hub], start, end };
   }
 
   /** Advance one step; returns transactions in time order. */

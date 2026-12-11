@@ -28,7 +28,7 @@ interface Adv {
 export function measuredCosts(ev: { ablation?: Ablation[]; adversarial?: Adv[] } | null) {
   if (!ev?.ablation) return null;
   const get = (n: string) => ev.ablation!.find((a) => a.method === n);
-  const full = get("full");
+  const full = get("ranking");
   const adv = (type: string) => ev.adversarial?.find((a) => a.type === type);
   const d = (n: string) => {
     const a = get(n);
@@ -37,7 +37,7 @@ export function measuredCosts(ev: { ablation?: Ablation[]; adversarial?: Adv[] }
   const a60 = adv("straddle_60");
   const dil = adv("diluted_hub");
   return {
-    co_hub: { ...d("full+cohub"), adversarial: dil ? { attack: "diluted_hub", trials: dil.trials, without: dil.detected["full"], with: dil.detected["full+cohub"] } : null },
+    co_hub: { ...d("full+cohub"), adversarial: dil ? { attack: "diluted_hub", trials: dil.trials, without: dil.detected["ranking"], with: dil.detected["full+cohub"] } : null },
     burst_features: { ...d("spec+burst"), vsSpec: get("spec") && get("spec+burst") ? get("spec+burst")!.metrics.f1.mean - get("spec")!.metrics.f1.mean : null, adversarial: a60 ? { attack: "straddle_60", trials: a60.trials, without: a60.detected["spec"], with: a60.detected["spec+burst"] } : null },
     account_age_features: d("spec+age"),
     flow_through_feature: d("spec+flow"),

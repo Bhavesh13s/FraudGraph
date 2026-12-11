@@ -4,6 +4,7 @@
 import Graph from "graphology";
 import louvain from "graphology-communities-louvain";
 import knobsJson from "../../shared/detection_knobs.json";
+import type { Burst } from "./burst";
 import { clamp, invertSymmetric, mulberry32, pctRanks, type Kind, type Tx } from "./core";
 
 export type Knobs = typeof knobsJson;
@@ -344,6 +345,8 @@ export interface ScoreResult {
   topShare: number;
   minGdi: number;
   featureSet: string[];
+  /** Set when the burst scan decides alerts: scored row -> the burst found there, strongest first. */
+  bursts?: Map<number, Burst>;
 }
 
 export function transformFeature(col: number, v: number): number {
@@ -437,8 +440,26 @@ export function scoreWindow(wd: WindowData, knobs: Knobs, opts: ScoreOpts = {}):
   };
 }
 
-/** Select top-q rows from an existing score result without recomputation (used for operating curves). */
+/**
+ * Let the burst scan decide: only accounts in a burst can alert. The GDI floor and the top-share cap do not apply
+ * here. Both are relative to the crowd, so when many mules are active at once they look normal and were missed.
+ */
+export function applyBursts(wd: WindowData, sr: ScoreResult, bursts: Burst[], limit: number) {
+  sr.bursts = new Map();
+  const rowOf = new Map(sr.rows.map((n, pos) => [wd.ids[n], pos]));
+  for (const b of bursts) for (const h of b.hubs) {
+    const pos = rowOf.get(h);
+    if (pos !== undefined && !sr.bursts.has(pos)) sr.bursts.set(pos, b);
+  }
+  sr.selected = selectTop(sr, limit);
+}
+
+/**
+ * Select rows from an existing score result without recomputation (used for operating curves).
+ * `q` is the expected-false-alarm limit when the burst scan decides, otherwise the top share.
+ */
 export function selectTop(sr: ScoreResult, q: number): number[] {
+  if (sr.bursts) return [...sr.bursts].filter(([, b]) => b.expectedFalse <= q).map(([pos]) => pos);
   return sr.order.slice(0, Math.max(1, Math.ceil(q * sr.rows.length))).filter((k) => sr.gdi[k] >= sr.minGdi);
 }
 
@@ -459,7 +480,7 @@ export function shapeOf(x: number[], minIn: number, minOut: number): Shape {
 export interface PeripheralHit {
   node: number;
   hubNode: number;
-  leg: "fan_in_sender" | "fan_out_receiver";
+  leg: "fan_in_sender" | "fan_out_receiver" | "pass_through";
 }
 
 /** Peripheral cascade: low-history accounts one hop from a selected hub with a matching leg shape. */
@@ -472,6 +493,20 @@ export function cascade(wd: WindowData, sr: ScoreResult, knobs: Knobs, selectedN
   });
   const hits = new Map<number, PeripheralHit>();
   const excluded = new Set<string>(knobs.exclude_kinds);
+  if (sr.bursts) {
+    const sel = selectedNodes ? new Set(selectedNodes) : new Set(sr.selected.map((k) => sr.rows[k]));
+    for (const [pos, b] of sr.bursts) {
+      const hubNode = sr.rows[pos];
+      if (!sel.has(hubNode)) continue;
+      for (const [ids, leg] of [[b.hubs, "pass_through"], [b.senders, "fan_in_sender"], [b.receivers, "fan_out_receiver"]] as const) {
+        for (const id of ids) {
+          const node = wd.index.get(id);
+          if (node !== undefined && !sel.has(node) && !hits.has(node) && !excluded.has(wd.ctx.kind(id))) hits.set(node, { node, hubNode, leg });
+        }
+      }
+    }
+    return [...hits.values()];
+  }
   for (const h of hubs) {
     for (let e = 0; e < wd.evCp[h].length; e++) {
       const cp = wd.evCp[h][e];
@@ -711,6 +746,13 @@ export function explain(wd: WindowData, sr: ScoreResult, pos: number, knobs: Kno
     condition: sr.cond,
   };
   exp.narrative = narrate(wd.ids[node], x, exp);
+  const b = sr.bursts?.get(pos);
+  if (b) {
+    const limit = knobs.burst_scan.max_expected_false_alarms;
+    const once = (p: number) => (p < 1e-6 ? "less than once in a million scans" : `about once in ${Math.max(1, Math.round(1 / p)).toLocaleString("en-IN")} scans`);
+    exp.narrative = `${b.hubs.length > 1 ? `Money was passed along ${b.hubs.length} accounts, treated here as one hub. ` : ""}${b.senders.length} people paid in and ${b.receivers.length} were paid out within ${fmt((b.t1 - b.t0) / 60)} minutes. Chance alone would produce that ${once(b.expectedFalse)}; an alert needs rarer than ${once(limit)}. ${exp.narrative}`;
+    exp.counterfactual = { ...exp.counterfactual, gdiThreshold: null, hubConcThreshold: null, featureChanges: [], sentence: `Would not be flagged if it had paid fewer than ${knobs.burst_scan.min_counterparties} people, or if the same payments were spread out enough to turn up by chance ${once(limit)} or more often.` };
+  }
   return exp;
 }
 

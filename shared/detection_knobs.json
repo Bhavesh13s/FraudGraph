@@ -70,7 +70,17 @@
   "burst": {
     "sub_window_s": 180
   },
+  "burst_scan": {
+    "scales_min": [2.5, 5, 10, 20],
+    "min_counterparties": 3,
+    "leg_significance": 0.05,
+    "max_expected_false_alarms": 0.05,
+    "min_flow_share": 0.005,
+    "merge_chains": true,
+    "chain_share": 0.8
+  },
   "flags": {
+    "burst_scan": true,
     "burst_features": true,
     "account_age_features": true,
     "flow_through_feature": true,

@@ -16,7 +16,8 @@ import { auc, f1At, isolationForest, predictGB, predictLogReg, trainGB, trainLog
 import { TxLog, computeWindows, expandId, selectFrom, simCtx, type Windows } from "./pipeline";
 import { Simulator, type AttackMeta } from "./sim";
 
-export const TOP_GRID = [0.01, 0.02, 0.03, 0.05, 0.08, 0.1, 0.15, 0.2];
+/** Operating curve: the expected-false-alarm limits tried for the burst scan. */
+export const LIMIT_GRID = [1e-9, 1e-6, 1e-4, 1e-3, 0.01, 0.05, 0.2, 1];
 const NCOL = 30; // 14 transformed + ringRisk + 14 neighbour mean + log1p(neighbour count)
 
 export interface Variant {
@@ -48,9 +49,13 @@ export const mark = (l: Map<string, number>, id: string, t: number) => {
 };
 
 export function variantsFor(base: Knobs = DEFAULT_KNOBS): Variant[] {
+  // Everything after "full" is the earlier ranking detector, so the feature ablations still mean something.
+  const full = base;
+  base = mergeKnobs(base, { flags: { burst_scan: false } });
   const f = (flags: Partial<Knobs["flags"]>): Knobs => mergeKnobs(base, { flags });
   return [
-    { name: "full", knobs: f({ burst_features: true, account_age_features: true, flow_through_feature: true }) },
+    { name: "full", knobs: full },
+    { name: "ranking", knobs: f({ burst_features: true, account_age_features: true, flow_through_feature: true }) },
     { name: "spec", knobs: f({ burst_features: false, account_age_features: false, flow_through_feature: false }) },
     { name: "spec+flow", knobs: f({ burst_features: false, account_age_features: false, flow_through_feature: true }) },
     { name: "spec+burst", knobs: f({ burst_features: true, account_age_features: false, flow_through_feature: false }) },
@@ -142,7 +147,7 @@ export function runSeed(
         det.scores.forEach((sr, si) => {
           if (!sr) return;
           const wd = w.scales[si].wd;
-          for (const q of TOP_GRID) {
+          for (const q of LIMIT_GRID) {
             const sel = selectTop(sr, q);
             const nodes = sel.map((p) => sr.rows[p]);
             for (const nd of nodes) mark(L(`curve:${q}`), wd.ids[nd], t);
@@ -172,11 +177,10 @@ export function runSeed(
         if (tr && (sim.attacks.get(tr.attackId)?.start ?? Infinity) <= t) y[k] = 1;
       }
       // default rule (fixed thresholds, not budget-matched)
-      sr.rows.forEach((node, k) => {
-        const x = wd.X[node]!;
-        if (x[0] >= 5 && x[1] >= 5) mark(L("default_rule"), wd.ids[node], t);
-        void k;
-      });
+      const byRule = sr.rows.filter((node) => wd.X[node]![0] >= 5 && wd.X[node]![1] >= 5);
+      for (const node of byRule) for (const name of ["default_rule", "default_rule_cascade"]) mark(L(name), wd.ids[node], t);
+      // the fair comparison: the simple rule, also allowed to flag the accounts around each hub
+      for (const h of cascade(wd, { ...sr, bursts: undefined }, full.knobs, byRule)) mark(L("default_rule_cascade"), wd.ids[h.node], t);
       for (const [name, fn] of Object.entries(RULES)) {
         const sc = sr.rows.map((nd) => fn(wd.X[nd]!));
         for (const k of topIdx(sc, full.knobs.fusion.top_share)) mark(L(`rule:${name}`), wd.ids[sr.rows[k]], t);
@@ -433,7 +437,7 @@ export function runTrial(seed: number, type: string, variants: Variant[], overri
           if (!sr) return;
           const wd = w.scales[si].wd;
           sr.rows.forEach((nd, k) => {
-            if (expandId(wd.ids[nd], w.groups).some((x) => hubs.has(x))) margin = Math.max(margin, sr.fused[k] - sr.nextFused);
+            if (expandId(wd.ids[nd], w.groups).some((x) => hubs.has(x))) margin = Math.max(margin, sr.bursts ? Math.log10(v.knobs.burst_scan.max_expected_false_alarms / (sr.bursts.get(k)?.expectedFalse ?? 1e4)) : sr.fused[k] - sr.nextFused);
           });
         });
       }

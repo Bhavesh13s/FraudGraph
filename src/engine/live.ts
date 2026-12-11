@@ -11,7 +11,7 @@ import { DEFAULT_KNOBS, explain, learnedVector, mergeKnobs, type DetectCtx, type
 import { auditPayload, canon } from "./audit";
 import { groupedCV, predictGB, trainGB, type GBModel } from "./ml";
 import { detectCycle, expandId, simCtx, TxLog, type CycleDetect } from "./pipeline";
-import { Simulator } from "./sim";
+import { SCENARIOS, Simulator } from "./sim";
 
 export type AlertRow = typeof alerts.$inferSelect;
 export type Status = "new" | "reviewing" | "confirmed" | "false_positive" | "auto_closed";
@@ -52,6 +52,15 @@ export interface GraphPayload {
   t: number;
   nodes: GNode[];
   edges: GEdge[];
+}
+export interface LabRun {
+  id: number;
+  key: string;
+  hubs: string[];
+  start: number;
+  end: number;
+  flaggedAt: number | null;
+  done: boolean;
 }
 interface RingState {
   ringId: string;
@@ -123,6 +132,8 @@ class Engine {
   open = new Map<string, OpenAlert>();
   suppress = new Map<string, number>();
   last: CycleDetect | null = null;
+  labRuns: LabRun[] = [];
+  private labSeq = 0;
   graph: GraphPayload = { seq: 0, t: 0, nodes: [], edges: [] };
   graphJson = new Map<string, string>();
   edgeJson = new Map<string, string>();
@@ -257,6 +268,10 @@ class Engine {
   }
 
   // ---------------- tick ----------------
+  /** The burst scan's limit, or null while the older ranking detector is switched on instead. */
+  get alarmLimit() {
+    return this.knobs.flags.burst_scan ? this.knobs.burst_scan.max_expected_false_alarms : null;
+  }
   get effectiveTopShare() {
     return this.calib.topShare;
   }
@@ -280,6 +295,7 @@ class Engine {
     await this.persistTx(txs);
     const det = detectCycle(this.log, t, this.ctx, this.knobs, { topShare: this.effectiveTopShare, ...this.learnedOpts() });
     this.last = det;
+    this.scoreLab(det);
     this.cycleMs = performance.now() - t0;
     const sc = det.scores.find((s) => s);
     this.lastCond = sc ? Math.max(...det.scores.filter((s) => s).map((s) => s!.cond)) : 0;
@@ -297,6 +313,26 @@ class Engine {
     if (this.cycle % 20 === 0) {
       await this.setSetting("sim_clock", t);
       await db.delete(transactions).where(sql`${transactions.ts} < ${t - 8 * 3600}`);
+    }
+  }
+
+  // ---------------- attack lab ----------------
+  launchScenario(key: string): LabRun {
+    if (!Object.hasOwn(SCENARIOS, key)) throw new Error("unknown_scenario");
+    const run: LabRun = { id: ++this.labSeq, key, ...this.sim.play(key), flaggedAt: null, done: false };
+    this.labRuns = [run, ...this.labRuns].slice(0, 40);
+    return run;
+  }
+
+  /** Reads the detector's own output: a scenario counts as flagged once any account at its centre is. */
+  private scoreLab(det: CycleDetect) {
+    const flagged = new Set<string>();
+    for (const h of det.primary) for (const id of expandId(h.id, det.windows.groups)) flagged.add(id);
+    for (const p of det.peripheral) flagged.add(p.id);
+    for (const r of this.labRuns) {
+      if (r.done) continue;
+      if (r.hubs.some((h) => flagged.has(h))) r.flaggedAt = det.t;
+      r.done = r.flaggedAt !== null || det.t > r.end + 60;
     }
   }
 
@@ -359,8 +395,10 @@ class Engine {
       const ex = explain(wd, sr, h.pos, this.knobs);
       const node = sr.rows[h.pos];
       const ci = wd.communities.get(wd.comm[node]);
-      const memberIds = ci ? ci.members.map((m) => wd.ids[m]) : [h.id];
-      const hubId = ci ? wd.ids[ci.hub] : h.id;
+      // The burst scan names the people who actually paid in or were paid; a community is only a neighbourhood.
+      const b = sr.bursts?.get(h.pos);
+      const memberIds = b ? [...b.hubs, ...b.senders, ...b.receivers] : ci ? ci.members.map((m) => wd.ids[m]) : [h.id];
+      const hubId = b || !ci ? h.id : wd.ids[ci.hub];
       const ring = this.resolveRing(memberIds.flatMap((m) => expandId(m, det.windows.groups)), hubId, ci?.risk ?? 0, ci?.hubConc ?? 0, t);
       touched.add(ring.ringId);
       const vec = learnedVector(wd.X[node]!, wd.ringRisk[node]);
@@ -549,7 +587,8 @@ class Engine {
     let dir = 0;
     let applied = false;
     let note = "";
-    if (this.calib.mode === "manual") note = "manual mode: calibration paused";
+    if (this.knobs.flags.burst_scan) note = "burst scan on: alerts need evidence, so there is no share to calibrate";
+    else if (this.calib.mode === "manual") note = "manual mode: calibration paused";
     else if (n < C.min_decisions || rate === null) note = `waiting for ≥${C.min_decisions} analyst decisions (have ${n})`;
     else {
       dir = rate < C.target_low ? -1 : rate > C.target_high ? 1 : 0;
@@ -585,14 +624,15 @@ class Engine {
     await db.update(calibrationState).set({ state: this.calib as never, updatedAt: new Date() }).where(eq(calibrationState.id, 1));
   }
 
-  async updateSettings(patch: { flags?: Record<string, boolean>; minGdi?: number; speed?: number; paused?: boolean; topSharePct?: number; mode?: "auto" | "manual" }) {
-    const ov = { ...this.overrides } as { flags?: Record<string, boolean>; fusion?: { min_gdi?: number } };
+  async updateSettings(patch: { flags?: Record<string, boolean>; minGdi?: number; alarmLimit?: number; speed?: number; paused?: boolean; topSharePct?: number; mode?: "auto" | "manual" }) {
+    const ov = { ...this.overrides } as { flags?: Record<string, boolean>; fusion?: { min_gdi?: number }; burst_scan?: { max_expected_false_alarms?: number } };
     if (patch.flags) {
-      const allowed = ["burst_features", "account_age_features", "flow_through_feature", "co_hub", "learned_signal"];
+      const allowed = ["burst_features", "account_age_features", "flow_through_feature", "co_hub", "learned_signal", "burst_scan"];
       ov.flags = { ...(ov.flags ?? {}) };
       for (const [k, v] of Object.entries(patch.flags)) if (allowed.includes(k) && typeof v === "boolean") ov.flags[k] = v;
     }
     if (patch.minGdi !== undefined) ov.fusion = { ...(ov.fusion ?? {}), min_gdi: clamp(Number(patch.minGdi), 0, 5) };
+    if (Number.isFinite(patch.alarmLimit)) ov.burst_scan = { max_expected_false_alarms: clamp(Number(patch.alarmLimit), 1e-9, 1) };
     this.overrides = ov;
     this.applyKnobs();
     await this.setSetting("knob_overrides", ov);
@@ -619,6 +659,7 @@ class Engine {
       open: this.open.size,
       status: this.statusCounts,
       topShare: this.effectiveTopShare,
+      alarmLimit: this.alarmLimit,
       calibMode: this.calib.mode,
       rings: this.rings.size,
       speed: this.runtime.speed,

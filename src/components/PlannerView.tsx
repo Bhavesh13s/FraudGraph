@@ -10,7 +10,7 @@ interface Plan {
   analystsNeeded: number;
   expected: (Pt & { clamped: string | null }) | null;
   curve: Pt[];
-  live: { alertsLastHour: number; currentShare: number; confirmedRate: number | null; decisions: number; mode: string };
+  live: { alertsLastHour: number; currentShare: number; alarmLimit: number | null; confirmedRate: number | null; decisions: number; mode: string };
   source: string;
 }
 
@@ -53,7 +53,7 @@ export default function PlannerView() {
                 </div>
                 <div className="mono text-[11px] leading-relaxed text-[var(--mute)]">
                   95% CI precision {(e.precision.lo * 100).toFixed(0)}–{(e.precision.hi * 100).toFixed(0)}% · recall {(e.recall.lo * 100).toFixed(0)}–{(e.recall.hi * 100).toFixed(0)}%<br />
-                  equivalent alert top-share ≈ {(e.share * 100).toFixed(1)}%{e.clamped && <span className="text-[var(--warn)]"> · budget outside measured range ({e.clamped}), clamped</span>}
+                  burst scan limit ≈ {e.share.toPrecision(1)} expected false alarms per scan{e.clamped && <span className="text-[var(--warn)]"> · budget outside measured range ({e.clamped}), clamped</span>}
                 </div>
                 <div className="rounded-lg border border-[var(--line)] bg-[var(--ink-2)] p-3 text-[12px]">
                   Needs <b className="mono text-[var(--bone)]">{plan!.analystsNeeded.toFixed(1)}</b> analyst-equivalents at {mins} min/alert.
@@ -67,11 +67,11 @@ export default function PlannerView() {
             {plan && (
               <div className="grid grid-cols-3 gap-4">
                 <Kpi label="Last hour"><Num value={plan.live.alertsLastHour} /></Kpi>
-                <Kpi label="Top share"><Num value={plan.live.currentShare * 100} digits={1} suffix="%" /></Kpi>
+                {plan.live.alarmLimit === null ? <Kpi label="Top share"><Num value={plan.live.currentShare * 100} digits={1} suffix="%" /></Kpi> : <Kpi label="Alarm limit" hint="by chance, per scan">{plan.live.alarmLimit}</Kpi>}
                 <Kpi label="Confirmed" hint={`${plan.live.decisions} decisions`}>{plan.live.confirmedRate === null ? "—" : `${(plan.live.confirmedRate * 100).toFixed(0)}%`}</Kpi>
               </div>
             )}
-            <div className="mt-3 text-[11px] leading-relaxed text-[var(--dim)]">Calibration nudges the top-share toward a 60–85% confirmed-rate band once ≥10 analyst decisions exist (mode: {plan?.live.mode}).</div>
+            <div className="mt-3 text-[11px] leading-relaxed text-[var(--dim)]">{plan?.live.alarmLimit === null ? `Calibration nudges the top-share toward a 60–85% confirmed-rate band once ≥10 analyst decisions exist (mode: ${plan.live.mode}).` : "The burst scan raises an alert only when a pattern is too unlikely to be chance. It has no quota to fill, so quiet hours stay quiet."}</div>
           </Section>
         </div>
       </div>

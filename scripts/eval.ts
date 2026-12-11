@@ -5,7 +5,7 @@ import { bootstrapCI, mean, quantile } from "../src/engine/core";
 import { DEFAULT_KNOBS } from "../src/engine/detect";
 import { runConsortium } from "../src/engine/consortium";
 import {
-  TOP_GRID,
+  LIMIT_GRID,
   addSupervised,
   labelEfficiency,
   metricsFor,
@@ -46,10 +46,12 @@ const looRule = (r: SeedRun, i: number) => {
   return r.ledgers[best];
 };
 const main = [
-  summarize(runs, "full", "FraudGraph (full, with peripheral cascade)", "label-free", (r) => r.ledgers["full"]),
-  summarize(runs, "full:core", "FraudGraph (Layer 1 + 2 only, no cascade)", "label-free", (r) => r.ledgers["full:core"]),
-  summarize(runs, "spec", "FraudGraph (spec feature set)", "label-free", (r) => r.ledgers["spec"]),
+  summarize(runs, "full", "FraudGraph (burst scan)", "label-free", (r) => r.ledgers["full"]),
+  summarize(runs, "ranking", "Earlier FraudGraph (top 5% ranking + cascade)", "label-free", (r) => r.ledgers["ranking"]),
+  summarize(runs, "full:core", "FraudGraph, hub accounts only", "label-free", (r) => r.ledgers["full:core"]),
+  summarize(runs, "spec", "Earlier FraudGraph (spec feature set)", "label-free", (r) => r.ledgers["spec"]),
   summarize(runs, "default_rule", "Default rule (≥5 senders & ≥5 recipients)", "fixed thresholds", (r) => r.ledgers["default_rule"]),
+  summarize(runs, "default_rule_cascade", "Default rule + the same cascade", "fixed thresholds", (r) => r.ledgers["default_rule_cascade"]),
   summarize(runs, "tuned_rule_oracle", `Budget-matched tuned rule (${oracleRule.replace("rule:", "")})`, "ORACLE (tuned on test seeds)", (r) => r.ledgers[oracleRule]),
   summarize(runs, "tuned_rule_loso", "Budget-matched tuned rule", "leave-one-seed-out", looRule),
   summarize(runs, "iforest_core", "Isolation Forest (core features)", "label-free", (r) => r.ledgers["iforest_core"]),
@@ -61,12 +63,12 @@ for (const m of main) m.vsFullF1 = pairedVs(m, main[0]);
 
 const ablation = variants.map((v) => {
   const s = summarize(runs, v.name, v.name, "ablation", (r) => r.ledgers[v.name + ":core"]);
-  return { ...s, vsFullF1: pairedVs(s, summarize(runs, "full", "full", "ablation", (r) => r.ledgers["full:core"])) };
+  return { ...s, vsFullF1: pairedVs(s, summarize(runs, "ranking", "ranking", "ablation", (r) => r.ledgers["ranking:core"])) };
 });
 log("main + ablation summarised");
 
 // ---- operating curve ----
-const curve = TOP_GRID.map((q) => {
+const curve = LIMIT_GRID.map((q) => {
   const ms = runs.map((r) => metricsFor(r, r.ledgers[`curve:${q}`]));
   return {
     share: q,
@@ -97,7 +99,7 @@ const labelEff = labelEfficiency(runs);
 log("label-efficiency done");
 
 // ---- adversarial suite ----
-const advVariants = variantsFor().filter((v) => ["spec", "spec+burst", "full", "full+cohub"].includes(v.name));
+const advVariants = variantsFor().filter((v) => ["spec", "spec+burst", "ranking", "full+cohub", "full"].includes(v.name));
 const adversarial = ATTACK_TYPES.map((type) => {
   const tot: Record<string, number> = {};
   const margins: number[] = [];

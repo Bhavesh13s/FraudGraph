@@ -154,7 +154,7 @@ function AlertRail({ onFocus }: { onFocus: () => void }) {
           <div className="eyebrow">Review queue</div>
           <div className="display text-[22px]">{groups.length} rings · {items.length} open</div>
         </div>
-        <span className="pill">top {((metrics?.topShare ?? 0.05) * 100).toFixed(1)}%</span>
+        <span className="pill">{metrics?.alarmLimit != null ? "burst scan" : `top ${((metrics?.topShare ?? 0.05) * 100).toFixed(1)}%`}</span>
       </div>
       <div className="flex-1 space-y-2 overflow-y-auto px-3 pb-3">
         {!loaded && [0, 1, 2].map((i) => <div key={i} className="shimmer h-20 rounded-xl bg-[var(--ink-2)]" />)}

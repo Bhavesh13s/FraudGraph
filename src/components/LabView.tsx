@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, api, useStore } from "@/lib/client";
+import AttackLab from "./AttackLab";
 import { Bars, DotWhisker, LineBand } from "./charts";
 import { Kpi, Num, Section } from "./ui";
 
@@ -27,7 +28,7 @@ interface Run { id: number; kind: string; status: string; progress: number; resu
 interface OfflineFuzz { fuzz: FuzzResult; selfPlay: { rounds: { round: number; evasionRate: number; evaders: number; trials: number }[]; note: string }; generatedAt: string }
 
 const TAG_COLOR = (tag: string) => (tag.includes("ORACLE") ? "var(--warn)" : tag.includes("supervised") ? "#8ab4ff" : tag.includes("label-free") ? "var(--flow)" : "var(--mute)");
-const VARIANT_LABEL: Record<string, string> = { spec: "spec features", "spec+burst": "+ burst", full: "full set", "full+cohub": "full + co-hub" };
+const VARIANT_LABEL: Record<string, string> = { spec: "earlier, spec features", "spec+burst": "+ burst features", ranking: "earlier, full set", "full+cohub": "earlier + co-hub", full: "burst scan" };
 
 export default function LabView() {
   const user = useStore((s) => s.user)!;
@@ -66,6 +67,9 @@ export default function LabView() {
   const ev = d.evaluation;
   if (!ev) return <div className="p-8 text-[var(--mute)]">No evaluation artifact yet. Run <span className="mono">npx tsx scripts/eval.ts</span> and reload.</div>;
   const full = ev.main[0];
+  const before = ev.main.find((m) => m.method === "ranking");
+  const misses = (v: string) => ev.adversarial.reduce((n, a) => n + a.trials - (a.detected[v] ?? 0), 0);
+  const pct = (x: number) => `${(x * 100).toFixed(0)}%`;
   const runningRun = runs.find((r) => r.status === "running");
   const lastFuzz = runs.find((r) => r.kind === "fuzz" && r.status === "done");
   const lastSP = runs.find((r) => r.kind === "self_play" && r.status === "done");
@@ -73,6 +77,7 @@ export default function LabView() {
   return (
     <div className="h-full overflow-y-auto p-5">
       <div className="mx-auto max-w-[1280px] space-y-4">
+        <AttackLab />
         {/* headline */}
         <div className="panel grid grid-cols-[1.3fr_1fr] gap-8 p-7">
           <div>
@@ -141,12 +146,12 @@ export default function LabView() {
 
         <Section title="Adversarial suite" kicker="Hub-level detection · k of n trials · each cell is a regression test">
           <table className="t">
-            <thead><tr><th>Attack</th>{["spec", "spec+burst", "full", "full+cohub"].map((v) => <th key={v}>{VARIANT_LABEL[v]}</th>)}</tr></thead>
+            <thead><tr><th>Attack</th>{["spec", "spec+burst", "ranking", "full+cohub", "full"].map((v) => <th key={v}>{VARIANT_LABEL[v]}</th>)}</tr></thead>
             <tbody>
               {ev.adversarial.map((a) => (
                 <tr key={a.type}>
                   <td className="mono text-[12px]">{a.type}</td>
-                  {["spec", "spec+burst", "full", "full+cohub"].map((v) => {
+                  {["spec", "spec+burst", "ranking", "full+cohub", "full"].map((v) => {
                     const k = a.detected[v] ?? 0;
                     const f = k / a.trials;
                     return <td key={v}><div className="mono inline-block min-w-[58px] rounded-md px-2.5 py-1 text-center text-[12px]" style={{ background: f === 1 ? "rgba(79,240,194,.14)" : f === 0 ? "rgba(255,77,46,.18)" : "rgba(255,176,46,.16)", color: f === 1 ? "var(--flow)" : f === 0 ? "var(--hot)" : "var(--warn)" }}>{k}/{a.trials}</div></td>;
@@ -155,7 +160,7 @@ export default function LabView() {
               ))}
             </tbody>
           </table>
-          <p className="mt-3 text-[12px] leading-relaxed text-[var(--mute)]">The original 8-feature spec set evades on straddle_60, diluted_hub and minimal_ring (0/{ev.adversarial[0]?.trials}); burst features alone close straddle_60 but cost minimal_ring reliability (3/{ev.adversarial[0]?.trials}), which the flow-through feature restores. Small n per cell: treat as evidence of direction, not a precise rate.</p>
+          <p className="mt-3 text-[12px] leading-relaxed text-[var(--mute)]">The burst scan misses {misses("full")} of {ev.adversarial.reduce((n, a) => n + a.trials, 0)} here; the earlier detector misses {misses("ranking")}. That is the price of fewer false alarms: {pct(full.metrics.precision.mean)} of its alerts are right, against {pct(before?.metrics.precision.mean ?? 0)} before. Small n per cell: treat as evidence of direction, not a precise rate.</p>
         </Section>
 
         <div className="grid grid-cols-2 gap-4">
@@ -168,9 +173,9 @@ export default function LabView() {
             ]} />
             <p className="mt-3 text-[11px] text-[var(--dim)]">{ev.consortium.seeds.length} seeds, 3h each. Simulated two-bank split — a real federation needs real multi-institution data we cannot evaluate credibly.</p>
           </Section>
-          <Section title="Ablation" kicker="Layer 1 + 2 only (no cascade) · hub recall and precision">
+          <Section title="Ablation" kicker="Hub accounts only · “full” is the burst scan, the rest are the earlier detector">
             <Bars max={1} rows={ev.ablation.map((a) => ({ label: a.method, value: a.metrics.attackRecall.mean, sub: `rings ${(a.metrics.attackRecall.mean * 100).toFixed(0)}% · P ${(a.metrics.precision.mean * 100).toFixed(0)}%`, color: a.method === "full" ? "var(--hot)" : "var(--flow)" }))} />
-            <p className="mt-3 text-[11.5px] leading-relaxed text-[var(--mute)]">Negative result kept: dropping the GDI layer raises Layer-1+2 precision on this stream (see table in evaluation.json), and the ring layer alone misses nothing but is far noisier; fusion is justified by robustness on the adversarial suite, not by a uniform win.</p>
+            <p className="mt-3 text-[11.5px] leading-relaxed text-[var(--mute)]">Negative result kept: in the earlier detector, dropping the GDI layer raises Layer-1+2 precision on this stream (see table in evaluation.json), and the ring layer alone misses nothing but is far noisier; fusion is justified by robustness on the adversarial suite, not by a uniform win.</p>
           </Section>
         </div>
 

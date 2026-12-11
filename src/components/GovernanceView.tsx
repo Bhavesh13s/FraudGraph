@@ -14,6 +14,7 @@ interface Settings {
   flags: Record<string, boolean>;
   minGdi: number;
   topSharePct: number;
+  alarmLimit: number;
   mode: "auto" | "manual";
   speed: number;
   paused: boolean;
@@ -26,6 +27,7 @@ interface Settings {
 interface Ev { id: number; event: string; fromStatus: string | null; toStatus: string | null; actor: string; t: number; hash: string; ringId: string | null }
 
 const FLAGS: { key: string; title: string; desc: string; cost: (m: Measured | null) => string | null }[] = [
+  { key: "burst_scan", title: "Burst scan decides alerts", desc: "Flag an account only if it collects from many people and pays many out faster than chance explains. Off: the earlier detector, which flags the most unusual 5% of accounts.", cost: () => "see the method comparison in the Lab" },
   { key: "burst_features", title: "Burst features (3-minute sub-windows)", desc: "Peak activity, burst ratio and fan-in inside the peak sub-window. Targets the straddle_60 evasion.", cost: (m) => (m?.burst_features?.adversarial ? `straddle_60: ${m.burst_features.adversarial.without}/${m.burst_features.adversarial.trials} → ${m.burst_features.adversarial.with}/${m.burst_features.adversarial.trials} detected · F1(L1+2) ${m.burst_features.vsSpec != null ? (m.burst_features.vsSpec >= 0 ? "+" : "") + m.burst_features.vsSpec.toFixed(3) : "n/a"}` : null) },
   { key: "account_age_features", title: "Account age & dormancy features", desc: "Days since first seen and the dormancy gap before the burst. Targets low-history and dormant-awakening mules.", cost: (m) => (m?.account_age_features?.f1Delta != null ? `F1(L1+2) ${m.account_age_features.f1Delta >= 0 ? "+" : ""}${m.account_age_features.f1Delta.toFixed(3)} vs full set` : null) },
   { key: "flow_through_feature", title: "Flow-through (pass-through ratio)", desc: "Share of inflow value that left the account in the same window. Novel to this project; not in the original spec.", cost: (m) => (m?.flow_through_feature?.f1Delta != null ? `F1(L1+2) ${m.flow_through_feature.f1Delta >= 0 ? "+" : ""}${m.flow_through_feature.f1Delta.toFixed(3)} vs full set` : null) },
@@ -86,6 +88,13 @@ export default function GovernanceView() {
 
           <Section title="Alert budget & calibration" kicker="The system recommends · you set the pace">
             <div className="grid grid-cols-2 gap-8">
+              {s.flags.burst_scan ? (
+              <div className="col-span-2">
+                <div className="mb-2 flex items-center justify-between"><div className="eyebrow">Alarm limit (false alarms expected by chance, per scan)</div><span className="mono text-[13px]">{Number(s.alarmLimit.toPrecision(2))}</span></div>
+                <input type="range" min={-6} max={0} step={0.1} value={Math.log10(s.alarmLimit)} disabled={!isAdmin} onChange={(e) => setS({ ...s, alarmLimit: 10 ** Number(e.target.value) })} onPointerUp={() => put({ alarmLimit: s.alarmLimit })} onKeyUp={() => put({ alarmLimit: s.alarmLimit })} aria-label="Alarm limit" />
+                <div className="mt-1 text-[11px] leading-relaxed text-[var(--dim)]">Lower is stricter. The default, 0.05, means luck alone should cause about one alert in every twenty scans at most.</div>
+              </div>
+              ) : (<>
               <div>
                 <div className="mb-2 flex items-center justify-between"><div className="eyebrow">Top share (per window, per cycle)</div><span className="mono text-[13px]">{s.topSharePct.toFixed(1)}%</span></div>
                 <input type="range" min={lim[0]} max={lim[1]} step={0.5} value={s.topSharePct} disabled={!isAdmin} onChange={(e) => setS({ ...s, topSharePct: Number(e.target.value) })} onPointerUp={() => put({ topSharePct: s.topSharePct })} onKeyUp={() => put({ topSharePct: s.topSharePct })} aria-label="Top share percent" />
@@ -99,6 +108,7 @@ export default function GovernanceView() {
                 <input type="range" min={0} max={4.5} step={0.05} value={s.minGdi} disabled={!isAdmin} onChange={(e) => setS({ ...s, minGdi: Number(e.target.value) })} onPointerUp={() => put({ minGdi: s.minGdi })} onKeyUp={() => put({ minGdi: s.minGdi })} aria-label="Minimum GDI" />
                 <div className="mt-1 text-[11px] leading-relaxed text-[var(--dim)]">No alert fires below this absolute anomaly level, even if the account ranks in the top share. Tuned on dev seeds only.</div>
               </div>
+              </>)}
             </div>
             <div className="mt-6 grid grid-cols-2 gap-8">
               <div>
