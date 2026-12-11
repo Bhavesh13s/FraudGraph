@@ -317,10 +317,11 @@ class Engine {
   }
 
   // ---------------- attack lab ----------------
-  launchScenario(key: string): LabRun {
+  launchScenario(key: string, actor: string): LabRun {
     if (!Object.hasOwn(SCENARIOS, key)) throw new Error("unknown_scenario");
     const run: LabRun = { id: ++this.labSeq, key, ...this.sim.play(key), flaggedAt: null, done: false };
     this.labRuns = [run, ...this.labRuns].slice(0, 40);
+    void this.audit({ alertId: null, ringId: null, event: "lab_launch", actor, t: run.start, detail: { scenario: key } }).catch(() => undefined);
     return run;
   }
 
