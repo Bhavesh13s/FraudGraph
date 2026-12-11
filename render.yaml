@@ -24,3 +24,4 @@ databases:
   - name: fraudgraph-db
     plan: free
     region: singapore
+    ipAllowList: [] # only the web service can reach it
